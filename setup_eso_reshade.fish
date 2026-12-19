@@ -307,19 +307,33 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
         return 1
     end
 
-    set -l grey_payload_ok 1
-    for item in Grey.ini ReShade.ini reshade-shaders
-        if not test -e "$grey_dir/$item"
-            __eso_reshade_warn "Expected item not found in Grey preset repo: $item"
-            set grey_payload_ok 0
+    # Locate the active preset directory (repo nests files under e.g. ReshadeVersion5.9.2/)
+    set -l grey_payload_dir ""
+    if test -e "$grey_dir/Grey.ini" -a -e "$grey_dir/ReShade.ini" -a -d "$grey_dir/reshade-shaders"
+        set grey_payload_dir "$grey_dir"
+    else
+        set -l candidates
+        for subdir in (find "$grey_dir" -mindepth 1 -maxdepth 2 -type d ! -name '*OLD*' ! -path '*/.git*' | sort -V)
+            if test -e "$subdir/Grey.ini" -a -e "$subdir/ReShade.ini" -a -d "$subdir/reshade-shaders"
+                set -a candidates "$subdir"
+            end
+        end
+        if test (count $candidates) -gt 0
+            set grey_payload_dir "$candidates[-1]"
         end
     end
-    if test $grey_payload_ok -eq 0
-        __eso_reshade_err "Grey preset repository layout did not match expectations. Aborting safely."
+
+    if test -z "$grey_payload_dir"
+        __eso_reshade_err "Could not find Grey.ini, ReShade.ini, and reshade-shaders/ in the cloned repo. Aborting safely."
         __eso_reshade_cleanup "$stage_dir"
         return 1
     end
-    __eso_reshade_ok "Cloned Grey's ESO ReShade Preset successfully."
+
+    set -l grey_label (string replace "$grey_dir/" "" -- "$grey_payload_dir")
+    if test "$grey_label" = "$grey_dir"
+        set grey_label "root"
+    end
+    __eso_reshade_ok "Cloned Grey's ESO ReShade Preset successfully (using: $grey_label)."
 
     # 7. Confirm before touching the game directory
     echo ""
@@ -332,9 +346,9 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     if test "$d3d_source" = downloaded
         echo "    - d3dcompiler_47.dll"
     end
-    echo "    - Grey.ini"
-    echo "    - ReShade.ini"
-    echo "    - reshade-shaders/ (Grey shader pack)"
+    echo "    - Grey.ini ($grey_label)"
+    echo "    - ReShade.ini ($grey_label)"
+    echo "    - reshade-shaders/ ($grey_label)"
     echo "  Note: Any existing copies of these files will be backed up first."
     echo ""
 
@@ -367,7 +381,7 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     end
 
     for item in Grey.ini ReShade.ini
-        cp -f -- "$grey_dir/$item" "$eso_dir/$item"; or begin
+        cp -f -- "$grey_payload_dir/$item" "$eso_dir/$item"; or begin
             __eso_reshade_err "Failed to copy $item"
             __eso_reshade_cleanup "$stage_dir"
             return 1
@@ -377,7 +391,7 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     if test -d "$eso_dir/reshade-shaders"
         rm -rf -- "$eso_dir/reshade-shaders"
     end
-    cp -a -- "$grey_dir/reshade-shaders" "$eso_dir/reshade-shaders"; or begin
+    cp -a -- "$grey_payload_dir/reshade-shaders" "$eso_dir/reshade-shaders"; or begin
         __eso_reshade_err "Failed to copy reshade-shaders/"
         __eso_reshade_cleanup "$stage_dir"
         return 1
