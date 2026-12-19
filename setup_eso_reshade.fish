@@ -67,7 +67,7 @@
 #   `-g` means "global" (visible inside every function in this script).
 #   Single quotes '...' keep text literal. Nothing inside is expanded.
 set -g __eso_reshade_launch_opts 'WINEDLLOVERRIDES="d3dcompiler_47=n;dxgi=n,b" %command%'
-set -g __eso_reshade_grey_repo "https://github.com/IamGreyWolf/GreysESOReshadePreset.git"
+set -g __eso_reshade_grey_repo "https://github.com/kawlyn/GreysESOReshadePreset.git"
 set -g __eso_reshade_d3d_url "https://lutris.net/files/tools/dll/d3dcompiler_47.dll"
 
 # A list of the 4 files/folders that this script installs, backs up, and removes.

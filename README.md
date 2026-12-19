@@ -1,6 +1,6 @@
 # ESO Linux ReShade Setup (`setup_eso_reshade.fish`)
 
-Zero-flag native **Fish** installer for **ReShade** and **Grey's ESO ReShade Preset** (`IamGreyWolf/GreysESOReshadePreset`) on **The Elder Scrolls Online** (Steam / Proton).
+Zero-flag native **Fish** installer for **ReShade** and **Grey's ESO ReShade Preset** (ReShade 6.x fork: `kawlyn/GreysESOReshadePreset`, originally by `IamGreyWolf`) on **The Elder Scrolls Online** (Steam / Proton).
 
 ## Dependencies
 
