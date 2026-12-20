@@ -54,7 +54,7 @@
 #      - %command%          Steam replaces this with the real game command.
 #
 # 4. Start ESO and wait until your character is loaded in the game.
-# 5. Press Home (or F2 / Pos1, depending on your ReShade.ini) to open the menu.
+# 5. Press F10 (KeyOverlay=121 in ReShade.ini) to open the ReShade menu.
 # 6. Select "Grey.ini" from the preset list and turn on "Performance Mode".
 # ------------------------------------------------------------------------------
 
@@ -355,7 +355,7 @@ function __eso_reshade_print_launch_options --description "Display Steam launch 
     echo "   $__eso_reshade_launch_opts"
     set_color normal
     echo ""
-    echo "4. Launch ESO, wait until loaded in-game, then press Home (or F2 / Pos1)."
+    echo "4. Launch ESO, wait until loaded in-game, then press F10 (KeyOverlay=121 in ReShade.ini)."
     echo "5. Select Grey.ini from the preset dropdown and enable Performance Mode."
     echo ""
     echo "If shaders fail to compile under Proton, run:"
