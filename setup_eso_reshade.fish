@@ -74,7 +74,7 @@ set -g __eso_reshade_d3d_url "https://lutris.net/files/tools/dll/d3dcompiler_47.
 # Bash/sh note:
 #   In Bash, lists need parentheses:  MANAGED=(dxgi.dll ReShade.ini ...)
 #   In Fish, every variable is ALREADY a list. Just separate items with spaces.
-set -g __eso_reshade_managed_items dxgi.dll ReShade.ini Grey.ini reshade-shaders
+set -g __eso_reshade_managed_items dxgi.dll ReShade.ini Grey.ini kawlyn.ini reshade-shaders
 
 # ==============================================================================
 # Helper functions for colored messages
@@ -529,6 +529,9 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
         echo "    - d3dcompiler_47.dll"
     end
     echo "    - Grey.ini ($grey_label)"
+    if test -e "$grey_payload_dir/kawlyn.ini"
+        echo "    - kawlyn.ini ($grey_label)"
+    end
     echo "    - ReShade.ini ($grey_label)"
     echo "    - reshade-shaders/ ($grey_label)"
     echo "  Note: Any existing copies of these files will be backed up first."
@@ -564,7 +567,10 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
         end
     end
 
-    for item in Grey.ini ReShade.ini
+    for item in Grey.ini ReShade.ini kawlyn.ini
+        if test "$item" = kawlyn.ini; and not test -e "$grey_payload_dir/$item"
+            continue
+        end
         cp -f -- "$grey_payload_dir/$item" "$eso_dir/$item"; or begin
             __eso_reshade_err "Failed to copy $item"
             __eso_reshade_cleanup "$stage_dir"

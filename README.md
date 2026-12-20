@@ -56,5 +56,5 @@ WINEDLLOVERRIDES="d3dcompiler_47=n;dxgi=n,b" %command%
 
 1. Launch ESO and wait until you're in-game.
 2. Press **Home** (or **F2** / **Pos1**, depending on `ReShade.ini`) to open the ReShade overlay.
-3. Select `Grey.ini` from the preset dropdown.
-4. Enable **Performance Mode**.
+3. Select `Grey.ini` (original) or `kawlyn.ini` (modernized: `CAS.fx` + `qUINT_bloom.fx`) from the preset dropdown.
+4. `PerformanceMode=1` is enabled by default in `ReshadeVersion6.x/ReShade.ini`.
