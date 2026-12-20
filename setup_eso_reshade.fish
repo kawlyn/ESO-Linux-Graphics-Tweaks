@@ -55,7 +55,7 @@
 #
 # 4. Start ESO and wait until your character is loaded in the game.
 # 5. Press F10 (KeyOverlay=121 in ReShade.ini) to open the ReShade menu.
-# 6. Select "Grey.ini" from the preset list and turn on "Performance Mode".
+# 6. Default preset is "kawlyn.ini" (you can switch to "Grey.ini" in the dropdown).
 # ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
@@ -356,7 +356,7 @@ function __eso_reshade_print_launch_options --description "Display Steam launch 
     set_color normal
     echo ""
     echo "4. Launch ESO, wait until loaded in-game, then press F10 (KeyOverlay=121 in ReShade.ini)."
-    echo "5. Select Grey.ini from the preset dropdown and enable Performance Mode."
+    echo "5. kawlyn.ini is selected by default (Grey.ini is also in the dropdown)."
     echo ""
     echo "If shaders fail to compile under Proton, run:"
     echo "   protontricks 306130 d3dcompiler_47"
