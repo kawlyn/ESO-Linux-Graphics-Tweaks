@@ -37,7 +37,7 @@ setup_eso_reshade
 1. Checks required tools (`curl`, `git`, `7z`, `unzip`).
 2. Auto-detects `eso64.exe` across standard and Flatpak Steam libraries by parsing `libraryfolders.vdf` (falls back to a prompt if not found).
 3. Uses an isolated `mktemp -d` staging directory (cleaned up automatically on exit/error).
-4. Downloads the latest official non-addon ReShade installer from `https://reshade.me` and extracts `ReShade64.dll` as `dxgi.dll`.
+4. Downloads the latest official non-addon ReShade installer from `https://reshade.me` and extracts `ReShade64.dll` (saved as `dxgi.dll`, or kept as `ReShade64.dll` if OptiScaler / a symlinked `dxgi.dll` is detected so `OptiScaler.dll` is never overwritten).
 5. Ensures `d3dcompiler_47.dll` is present in the game client directory for Proton shader compilation.
 6. Clones `IamGreyWolf/GreysESOReshadePreset` and verifies `Grey.ini`, `ReShade.ini`, and `reshade-shaders/`.
 7. Prints the full installation plan and asks for `y/N` confirmation before modifying any game files.

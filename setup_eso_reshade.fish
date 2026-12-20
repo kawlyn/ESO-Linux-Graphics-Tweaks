@@ -70,11 +70,32 @@ set -g __eso_reshade_launch_opts 'WINEDLLOVERRIDES="d3dcompiler_47=n;dxgi=n,b" %
 set -g __eso_reshade_grey_repo "https://github.com/kawlyn/GreysESOReshadePreset.git"
 set -g __eso_reshade_d3d_url "https://lutris.net/files/tools/dll/d3dcompiler_47.dll"
 
-# A list of the 4 files/folders that this script installs, backs up, and removes.
+# A list of the core config/shader items that this script installs, backs up, and removes.
+# The ReShade DLL name (`dxgi.dll` or `ReShade64.dll`) is added dynamically at runtime
+# so we never overwrite a symlinked `dxgi.dll -> OptiScaler.dll` setup.
 # Bash/sh note:
-#   In Bash, lists need parentheses:  MANAGED=(dxgi.dll ReShade.ini ...)
+#   In Bash, lists need parentheses:  MANAGED=(ReShade.ini Grey.ini ...)
 #   In Fish, every variable is ALREADY a list. Just separate items with spaces.
-set -g __eso_reshade_managed_items dxgi.dll ReShade.ini Grey.ini kawlyn.ini reshade-shaders
+set -g __eso_reshade_managed_items ReShade.ini Grey.ini kawlyn.ini reshade-shaders
+
+function __eso_reshade_is_optiscaler --description "Return 0 if OptiScaler is detected in the ESO client dir"
+    set -l eso_dir $argv[1]
+    # `test -L` checks if a file is a symlink (symbolic link).
+    # Bash/sh note: Same as `[ -L "$eso_dir/dxgi.dll" ] || [ -f "$eso_dir/OptiScaler.dll" ]`.
+    if test -L "$eso_dir/dxgi.dll"; or test -f "$eso_dir/OptiScaler.dll"
+        return 0
+    end
+    return 1
+end
+
+function __eso_reshade_dll_name --description "Return target ReShade DLL name (ReShade64.dll for OptiScaler, else dxgi.dll)"
+    set -l eso_dir $argv[1]
+    if __eso_reshade_is_optiscaler "$eso_dir"
+        echo "ReShade64.dll"
+    else
+        echo "dxgi.dll"
+    end
+end
 
 # ==============================================================================
 # Helper functions for colored messages
@@ -312,12 +333,13 @@ end
 # ==============================================================================
 function __eso_reshade_backup --description "Back up existing managed ReShade/Grey files"
     set -l eso_dir $argv[1]
+    set -l dll_name (__eso_reshade_dll_name "$eso_dir")
     # Creates a sortable timestamp like: 20261219_165102
     set -l timestamp (date +"%Y%m%d_%H%M%S")
     set -l backup_dir "$eso_dir/reshade_backup_$timestamp"
     set -l backed_up 0
 
-    for item in $__eso_reshade_managed_items
+    for item in $dll_name $__eso_reshade_managed_items
         # `test -e` checks if a file OR folder exists.
         if test -e "$eso_dir/$item"
             # Only create the backup folder if there is at least one file to save.
@@ -390,6 +412,12 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     set -l eso_dir (__eso_reshade_locate_eso); or return 1
     __eso_reshade_ok "Found ESO client: $eso_dir"
 
+    # Step 2b: Detect OptiScaler so we target `ReShade64.dll` instead of `dxgi.dll`.
+    set -l dll_name (__eso_reshade_dll_name "$eso_dir")
+    if test "$dll_name" = ReShade64.dll
+        __eso_reshade_ok "OptiScaler detected: targeting ReShade64.dll (leaving dxgi.dll -> OptiScaler.dll untouched)."
+    end
+
     # Step 3: Create a clean, temporary folder in /tmp for downloads.
     # `mktemp -d -t prefix-XXXXXX` makes a unique folder name automatically.
     set -l stage_dir (mktemp -d -t eso-reshade-XXXXXX)
@@ -440,8 +468,8 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
         __eso_reshade_cleanup "$stage_dir"
         return 1
     end
-    cp -- "$stage_dir/reshade_extract/ReShade64.dll" "$stage_dir/dxgi.dll"
-    __eso_reshade_ok "Prepared latest ReShade DLL (dxgi.dll): $reshade_rel"
+    cp -- "$stage_dir/reshade_extract/ReShade64.dll" "$stage_dir/$dll_name"
+    __eso_reshade_ok "Prepared latest standard ReShade DLL ($dll_name): $reshade_rel"
 
     # Step 5: Ensure d3dcompiler_47.dll is available for Proton shader compiling.
     set -l d3d_source ""
@@ -524,7 +552,10 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     set_color normal
     echo "  Target directory : $eso_dir"
     echo "  Files to deploy  :"
-    echo "    - dxgi.dll ($reshade_rel)"
+    echo "    - $dll_name ($reshade_rel, standard non-addon)"
+    if test "$dll_name" = ReShade64.dll
+        echo "      (OptiScaler mode: dxgi.dll and OptiScaler.dll will NOT be modified)"
+    end
     if test "$d3d_source" = downloaded
         echo "    - d3dcompiler_47.dll"
     end
@@ -553,8 +584,8 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     # `begin ... end` groups multiple commands together, like `{ ...; }` in Bash.
     # Here it runs error handling + cleanup if `cp` fails.
     __eso_reshade_log "Deploying ReShade and Grey shader pack..."
-    cp -f -- "$stage_dir/dxgi.dll" "$eso_dir/dxgi.dll"; or begin
-        __eso_reshade_err "Failed to copy dxgi.dll"
+    cp -f -- "$stage_dir/$dll_name" "$eso_dir/$dll_name"; or begin
+        __eso_reshade_err "Failed to copy $dll_name"
         __eso_reshade_cleanup "$stage_dir"
         return 1
     end
@@ -616,10 +647,14 @@ function __eso_reshade_verify --description "Verify ReShade + Grey preset instal
 
     set -l eso_dir (__eso_reshade_locate_eso); or return 1
     __eso_reshade_ok "ESO client found: $eso_dir"
+    set -l dll_name (__eso_reshade_dll_name "$eso_dir")
+    if test "$dll_name" = ReShade64.dll
+        __eso_reshade_ok "OptiScaler detected: checking ReShade64.dll (dxgi.dll left untouched)."
+    end
     echo ""
 
     set -l ok_count 0
-    set -l checks dxgi.dll d3dcompiler_47.dll Grey.ini ReShade.ini reshade-shaders
+    set -l checks $dll_name d3dcompiler_47.dll Grey.ini ReShade.ini reshade-shaders
     set -l total (count $checks)
 
     for item in $checks
@@ -682,10 +717,14 @@ function __eso_reshade_uninstall --description "Remove ReShade + Grey preset fro
 
     set -l eso_dir (__eso_reshade_locate_eso); or return 1
     __eso_reshade_ok "ESO client found: $eso_dir"
+    set -l dll_name (__eso_reshade_dll_name "$eso_dir")
+    if test "$dll_name" = ReShade64.dll
+        __eso_reshade_ok "OptiScaler detected: will remove ReShade64.dll only (leaving dxgi.dll / OptiScaler.dll untouched)."
+    end
 
     # Build a list of files that actually exist and should be removed.
     set -l to_remove
-    for item in $__eso_reshade_managed_items d3dcompiler_47.dll ReShade.log ReShadePreset.ini
+    for item in $dll_name $__eso_reshade_managed_items d3dcompiler_47.dll ReShade.log ReShadePreset.ini
         if test -e "$eso_dir/$item"
             set -a to_remove "$item"
         end
