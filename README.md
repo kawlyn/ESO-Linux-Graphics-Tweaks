@@ -1,60 +1,55 @@
-# ESO Linux ReShade Setup (`setup_eso_reshade.fish`)
+# ESO Linux Visuals (`ReShade` + `OptiScaler`)
 
-Zero-flag native **Fish** installer for **ReShade** and **Grey's ESO ReShade Preset** (ReShade 6.x fork: `kawlyn/GreysESOReshadePreset`, originally by `IamGreyWolf`) on **The Elder Scrolls Online** (Steam / Proton).
+Zero-flag native **Fish** scripts for installing, verifying, updating, and uninstalling **ReShade** (with `kawlyn.ini`, `kawlyn_lite.ini`, and `Grey.ini` from `kawlyn/GreysESOReshadePreset`) and **OptiScaler** on **The Elder Scrolls Online** (Steam / Proton).
+
+## Three Scripts (Pick What You Need)
+
+1. **`setup_eso_reshade.fish`** — Standalone ReShade + presets manager. Automatically detects OptiScaler (`dxgi.dll` symlink or `OptiScaler.dll`) and targets `ReShade64.dll` (standard non-addon build) so it never overwrites `OptiScaler.dll`.
+2. **`setup_eso_optiscaler.fish`** — Standalone OptiScaler manager with Linux hardware probing (`lspci` + sysfs VRAM + connected DRM display modes + handheld DMI detection) and 3 performance tiers. Keeps `OptiScaler.ini` safely outside the game folder in `~/.config/eso-mods/OptiScaler.ini`.
+3. **`setup_eso_visuals.fish`** — Combined all-in-one orchestrator with hardware probe & tier picker. Installs OptiScaler first, then ReShade (or ReShade-only with `kawlyn_lite.ini` on Tier 1 handhelds).
 
 ## Dependencies
 
 On CachyOS / Arch Linux:
 
 ```fish
-sudo pacman -S curl git p7zip unzip
+sudo pacman -S curl git p7zip unzip pciutils
 ```
 
-## Usage
-
-Run directly with zero flags to open the interactive menu:
+## Quick Start (Zero Flags)
 
 ```fish
+# All-in-one (recommended):
+fish setup_eso_visuals.fish
+
+# Or run either tool standalone:
+fish setup_eso_optiscaler.fish
 fish setup_eso_reshade.fish
 ```
 
-The default menu offers:
-1. **Launch Options** — prints the Steam launch options and setup instructions
-2. **Install** — installs latest ReShade (`dxgi.dll`), `d3dcompiler_47.dll`, and Grey's preset/shaders
-3. **Verify** — checks installed files, `.fx` shader count, and any backup folders
-4. **Update** — updates ReShade and Grey's preset/shaders (with backup first)
-5. **Uninstall** — removes ReShade and Grey's preset files (with optional backup)
+Every script defaults to an interactive menu (`Launch Options`, `Install`, `Verify`, `Update`, `Uninstall`, and `Hardware Probe` on the OptiScaler/combined scripts), or accepts a single word (`probe`, `launch`, `install`, `verify`, `update`, `uninstall`).
 
-You can also invoke an action directly (`launch`, `install`, `verify`, `update`, `uninstall`), or install it as a native Fish function:
+## Hardware Tiers
 
-```fish
-ln -s /home/kawlyn/projects/ESO-Linux-Reshade/setup_eso_reshade.fish ~/.config/fish/functions/setup_eso_reshade.fish
-setup_eso_reshade
-```
-
-## What It Does
-
-1. Checks required tools (`curl`, `git`, `7z`, `unzip`).
-2. Auto-detects `eso64.exe` across standard and Flatpak Steam libraries by parsing `libraryfolders.vdf` (falls back to a prompt if not found).
-3. Uses an isolated `mktemp -d` staging directory (cleaned up automatically on exit/error).
-4. Downloads the latest official non-addon ReShade installer from `https://reshade.me` and extracts `ReShade64.dll` (saved as `dxgi.dll`, or kept as `ReShade64.dll` if OptiScaler / a symlinked `dxgi.dll` is detected so `OptiScaler.dll` is never overwritten).
-5. Ensures `d3dcompiler_47.dll` is present in the game client directory for Proton shader compilation.
-6. Clones `IamGreyWolf/GreysESOReshadePreset` and verifies `Grey.ini`, `ReShade.ini`, and `reshade-shaders/`.
-7. Prints the full installation plan and asks for `y/N` confirmation before modifying any game files.
-8. Backs up any existing `dxgi.dll`, `ReShade.ini`, `Grey.ini`, and `reshade-shaders/` to a timestamped `reshade_backup_YYYYMMDD_HHMMSS/` folder inside the ESO client directory.
-9. Installs the files and prints the required Steam Launch Options.
+| Tier | Target Hardware | OptiScaler | ReShade Preset |
+| :--- | :--- | :--- | :--- |
+| **1 — Handheld / Lite** | Legion Go Z1, Steam Deck, iGPUs, 4–6 GB GPUs | Off by default (optional Quality upscaling, `1.0x`) | `kawlyn_lite.ini` (drops `qUINT_bloom`, `LocalLaplacian`, `EyeAdaption`) |
+| **2 — Balanced (Mid)** | 8 GB discrete GPUs (e.g. RX 9060 XT on 3K ultrawide, RTX 4060) | `1.0x` output, FSR 4 on RDNA 4 (`fsr31_12` + `Fsr4Update=true`) / XeSS otherwise | `kawlyn.ini` via `ReShade64.dll` |
+| **3 — Ultra (High-End)** | 12–16 GB+ GPUs (e.g. RX 9070 XT, RTX 4070+) | `1.25x` supersampling (`Multiplier=1.25`, `UpscaleRatioOverride=1.011`), XeSS or FSR 4 | `kawlyn.ini` via `ReShade64.dll` |
 
 ## Steam Launch Options
 
 In Steam: **The Elder Scrolls Online → Properties → General → Launch Options**:
 
 ```text
+# Standard (XeSS / FSR 3.1 / ReShade):
 WINEDLLOVERRIDES="d3dcompiler_47=n;dxgi=n,b" %command%
+
+# AMD RDNA 4 (RX 9060 / 9070) with FSR 4 enabled (Mesa 25.2+ & GE-Proton / Proton-CachyOS):
+PROTON_FSR4_UPGRADE=1 WINEDLLOVERRIDES="d3dcompiler_47=n;dxgi=n,b" %command%
 ```
 
-## In-Game Setup
+## In-Game Hotkeys
 
-1. Launch ESO and wait until you're in-game.
-2. Press **F10** (`KeyOverlay=121,0,0,0` in `ReShade.ini`) to open the ReShade overlay.
-3. `kawlyn.ini` (modernized: `CAS.fx` + `qUINT_bloom.fx`) is selected by default; `Grey.ini` (original) is also available in the preset dropdown.
-4. `PerformanceMode=1` is enabled by default in `ReshadeVersion6.x/ReShade.ini`.
+- **F12** (`ShortcutKey=0x7b` in `~/.config/eso-mods/OptiScaler.ini`) — OptiScaler overlay
+- **F10** (`KeyOverlay=121,0,0,0` in `ReShade.ini`) — ReShade overlay (`PerformanceMode=1` enabled by default)

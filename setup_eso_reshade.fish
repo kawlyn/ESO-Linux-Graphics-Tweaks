@@ -76,7 +76,7 @@ set -g __eso_reshade_d3d_url "https://lutris.net/files/tools/dll/d3dcompiler_47.
 # Bash/sh note:
 #   In Bash, lists need parentheses:  MANAGED=(ReShade.ini Grey.ini ...)
 #   In Fish, every variable is ALREADY a list. Just separate items with spaces.
-set -g __eso_reshade_managed_items ReShade.ini Grey.ini kawlyn.ini reshade-shaders
+set -g __eso_reshade_managed_items ReShade.ini Grey.ini kawlyn.ini kawlyn_lite.ini reshade-shaders
 
 function __eso_reshade_is_optiscaler --description "Return 0 if OptiScaler is detected in the ESO client dir"
     set -l eso_dir $argv[1]
@@ -563,6 +563,9 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
     if test -e "$grey_payload_dir/kawlyn.ini"
         echo "    - kawlyn.ini ($grey_label)"
     end
+    if test -e "$grey_payload_dir/kawlyn_lite.ini"
+        echo "    - kawlyn_lite.ini ($grey_label)"
+    end
     echo "    - ReShade.ini ($grey_label)"
     echo "    - reshade-shaders/ ($grey_label)"
     echo "  Note: Any existing copies of these files will be backed up first."
@@ -598,8 +601,8 @@ function __eso_reshade_deploy --description "Shared install/update workflow"
         end
     end
 
-    for item in Grey.ini ReShade.ini kawlyn.ini
-        if test "$item" = kawlyn.ini; and not test -e "$grey_payload_dir/$item"
+    for item in Grey.ini ReShade.ini kawlyn.ini kawlyn_lite.ini
+        if contains -- "$item" kawlyn.ini kawlyn_lite.ini; and not test -e "$grey_payload_dir/$item"
             continue
         end
         cp -f -- "$grey_payload_dir/$item" "$eso_dir/$item"; or begin
